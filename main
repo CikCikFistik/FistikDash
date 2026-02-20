@@ -1,0 +1,68 @@
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+-- AYARLAR
+local DASH_DISTANCE = 70 -- Atılma mesafesi
+local DASH_TIME = 0.30 -- Atılma hızı (Ne kadar küçükse o kadar hızlı gider)
+
+-- EKRAN MESAJI FONKSİYONU
+local function showNotification()
+    local existing = player.PlayerGui:FindFirstChild("FistikNotify")
+    if existing then existing:Destroy() end
+
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "FistikNotify"
+    screenGui.Parent = player.PlayerGui
+    
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0, 250, 0, 50)
+    label.Position = UDim2.new(0, 20, 1, -70)
+    label.BackgroundTransparency = 1
+    label.Text = "Script Activated By: Fistik"
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextStrokeTransparency = 0
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 18
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = screenGui
+    
+    task.delay(1.5, function()
+        local tween = TweenService:Create(label, TweenInfo.new(0.5), {TextTransparency = 1, TextStrokeTransparency = 1})
+        tween:Play()
+        tween.Completed:Connect(function()
+            screenGui:Destroy()
+        end)
+    end)
+end
+
+-- PÜRÜZSÜZ ATILMA FONKSİYONU
+local function performDash()
+    local lookVector = workspace.CurrentCamera.CFrame.LookVector
+    
+    -- 1. DÜŞME HIZINI SIFIRLA
+    humanoidRootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+    
+    -- 2. HEDEF HESAPLAMA
+    local targetCFrame = humanoidRootPart.CFrame + (lookVector * DASH_DISTANCE)
+    
+    -- 3. PÜRÜZSÜZ HAREKET (TWEEN)
+    local tweenInfo = TweenInfo.new(DASH_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local tween = TweenService:Create(humanoidRootPart, tweenInfo, {CFrame = targetCFrame})
+    
+    tween:Play()
+    showNotification()
+end
+
+-- TUŞ KONTROLÜ
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end 
+    
+    if input.KeyCode == Enum.KeyCode.Q then
+        performDash()
+    end
+end)
